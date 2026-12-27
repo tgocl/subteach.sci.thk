@@ -14,7 +14,7 @@ button{min-height:48px;padding:0 24px;border:0;border-radius:8px;background:#0b5
 <div><p id="m">กำลังเปิดระบบจัดสอนแทน…</p><button id="b" hidden>ลองใหม่</button></div>
 <script>
 // หน้านี้ดึงหน้าเว็บล่าสุดจาก Google Apps Script มาแสดง ไม่มีข้อมูลครูหรือรหัสเก็บไว้ในไฟล์นี้
-var API = 'https://script.google.com/macros/s/AKfycbwO001_m_GGDbmvHIj9EG6759Kcxqjys9GvLaCe4oeY6hNjbVh6RrukDfzVl-BcSQ92/exec';
+var API = 'https://script.google.com/macros/s/AKfycbwI6vKkfA8gHA7pbVjf0Up9pwoTOfBFYhMDdlu94o0bFcMxBcJrD0bsQToG2gDtHMA/exec';
 function bridge(api, stale) {
 function send(fn, args, ok, no) {
 fetch(api, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
