@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>จัดสอนแทน หมวดวิทยาศาสตร์</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#eef2f1;color:#1b2530;font:17px/1.6 'Sukhumvit Set',Thonburi,sans-serif;text-align:center}
+button{min-height:48px;padding:0 24px;border:0;border-radius:8px;background:#0b5f4b;color:#fff;font:inherit;font-weight:600}
+</style>
+</head>
+<body>
+<div><p id="m">กำลังเปิดระบบจัดสอนแทน…</p><button id="b" hidden>ลองใหม่</button></div>
+<script>
+// หน้านี้ดึงหน้าเว็บล่าสุดจาก Google Apps Script มาแสดง ไม่มีข้อมูลครูหรือรหัสเก็บไว้ในไฟล์นี้
+var API = 'https://script.google.com/macros/s/AKfycbwO001_m_GGDbmvHIj9EG6759Kcxqjys9GvLaCe4oeY6hNjbVh6RrukDfzVl-BcSQ92/exec';
+function bridge(api, stale) {
+function send(fn, args, ok, no) {
+fetch(api, { method: 'POST', body: JSON.stringify({ fn: fn, args: args }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
+.catch(function () { return { e: 'ต่อกับฐานข้อมูลไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่' }; })
+.then(function (r) { if (r.e !== undefined) { if (no) no(new Error(r.e)); } else if (ok) ok(r.v); });
+}
+window.google = { script: { get run() {
+var ok, no, h = new Proxy({}, { get: function (t, k) {
+if (k === 'withSuccessHandler') return function (f) { ok = f; return h; };
+if (k === 'withFailureHandler') return function (f) { no = f; return h; };
+return function () { send(k, [].slice.call(arguments), ok, no); };
+} });
+return h;
+} } };
+if (stale) send('page', [], function (v) { try { localStorage.setItem('page', v); } catch (e) {} });
+}
+function show(html, stale) {
+var s = '<script>(' + bridge + ')(' + JSON.stringify(API) + ',' + stale + ')<\/script>';
+html = html.replace('<title>จัดสอนแทน</title>', function () { return '<title>จัดสอนแทน หมวดวิทยาศาสตร์</title><meta name="robots" content="noindex">' + s; });
+document.open(); document.write(html); document.close();
+}
+function load() {
+document.getElementById('b').hidden = true;
+document.getElementById('m').textContent = 'กำลังเปิดระบบจัดสอนแทน…';
+fetch(API, { method: 'POST', body: '{"fn":"page","args":[]}' }).then(function (r) { return r.json(); }).then(function (r) {
+if (!r.v) throw 0;
+try { localStorage.setItem('page', r.v); } catch (e) {}
+show(r.v, false);
+}).catch(function () {
+document.getElementById('m').textContent = 'เปิดไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่';
+document.getElementById('b').hidden = false;
+});
+}
+document.getElementById('b').onclick = load;
+var old = '';
+try { old = localStorage.getItem('page') || ''; } catch (e) {}
+window.addEventListener('load', function () { if (old) show(old, true); else load(); });
+</script>
+</body>
+</html>
