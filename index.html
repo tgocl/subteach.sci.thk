@@ -612,9 +612,10 @@ function drawPlan(){
         if (now) { box.appendChild(card(p, now, true)); var rm = el('button', 'btn del rm', 'เอาครูคนนี้ออก'); rm.type = 'button'; rm.onclick = function(){ choose(''); }; box.appendChild(rm); } else box.appendChild(el('p', 'w', 'ยังไม่ได้เลือกครู'));
         function rank(a, b){ return !!a.warn.length - !!b.warn.length || a.today - b.today; }
         var ok = list.filter(function(k){ return !k.clash; }).map(function(k, i){ k.i = i; return k; }).sort(function(a, b){ return rank(a, b) || a.i - b.i; });
-        var free = ok.filter(function(k){ return !k.spare && !k.warn.length; }), held = ok.filter(function(k){ return !k.spare && k.warn.length; }), spare = ok.filter(function(k){ return k.spare; }), used = list.filter(function(k){ return k.clash; });
-        var d = el('details'); d.appendChild(el('summary', '', 'ครูที่ว่าง ' + free.length + ' คน' + (held.length ? ' · ติดเงื่อนไข ' + held.length + ' คน' : '') + (spare.length ? ' · ใช้ได้ถ้าจำเป็น ' + spare.length + ' คน' : ''))); d.open = p.open; d.ontoggle = function(){ p.open = d.open; };
+        var free = ok.filter(function(k){ return !k.spare && !k.warn.length && !(k.own && k.own.head); }), heads = ok.filter(function(k){ return !k.spare && !k.warn.length && k.own && k.own.head; }), held = ok.filter(function(k){ return !k.spare && k.warn.length; }), spare = ok.filter(function(k){ return k.spare; }), used = list.filter(function(k){ return k.clash; });
+        var d = el('details'); d.appendChild(el('summary', '', 'ครูที่ว่าง ' + free.length + ' คน' + (heads.length ? ' · หัวหน้างาน ' + heads.length + ' คน' : '') + (held.length ? ' · ติดเงื่อนไข ' + held.length + ' คน' : '') + (spare.length ? ' · ใช้ได้ถ้าจำเป็น ' + spare.length + ' คน' : ''))); d.open = p.open; d.ontoggle = function(){ p.open = d.open; };
         free.forEach(function(k){ d.appendChild(card(p, k, false, choose)); });
+        if (heads.length) { d.appendChild(el('p', 'sub', 'หัวหน้างาน อาจติดประชุม')); d.appendChild(el('p', 's', 'ควรถามก่อนว่าว่างจริงไหม')); heads.forEach(function(k){ d.appendChild(card(p, k, false, choose)); }); }
         if (held.length) { d.appendChild(el('p', 'sub', 'ว่างแต่ติดเงื่อนไข')); d.appendChild(el('p', 's', 'ระบบไม่เลือกให้เอง แต่เลือกได้ถ้าจำเป็น')); held.forEach(function(k){ d.appendChild(card(p, k, false, choose)); }); }
         if (spare.length) { d.appendChild(el('p', 'sub', 'ใช้ได้ถ้าจำเป็น')); d.appendChild(el('p', 's', 'มีชุมนุม ลูกเสือ หรือประชุมในคาบนี้')); spare.forEach(function(k){ d.appendChild(card(p, k, false, choose)); }); }
         if (used.length) d.appendChild(el('p', 's', 'เลือกไปแล้วในคาบนี้: ' + used.map(function(k){ return k.name + ' (แทน ' + k.clash + ')'; }).join(', ')));
@@ -638,6 +639,7 @@ function card(p, k, fixed, choose){
   if (k.spare) e.appendChild(el('span', 'sp', 'คาบนี้มี' + k.spare + ' ให้ไปสอนแทนได้ถ้าจำเป็น'));
   (k.outs || []).forEach(function(x){ e.appendChild(el('span', 'sp', 'คาบ ' + x.p + ' ต้องไปสอนคืน ' + x.who + ' (นอกหมวด)')); });
   k.warn.forEach(function(x){ e.appendChild(el('span', 'w', x.indexOf('ตั้งไว้') === 0 ? 'ติดเงื่อนไข: ' + x.slice(10).replace(/^ว่า/, '') : 'เกินเงื่อนไข: ' + x)); });
+  if (k.own && k.own.head) e.appendChild(el('span', 'sp', 'หัวหน้างาน อาจติดประชุม ควรถามก่อน'));
   if (k.own && k.own.note) e.appendChild(el('span', 'sp', 'หมายเหตุ: ' + k.own.note));
   return e;
 }
@@ -886,7 +888,7 @@ $('xForm').onsubmit = function(e){ e.preventDefault(); call('saveRooms', [pin, $
 $('wDate').onchange = loadLessons; $('wTeacher').onchange = loadLessons;
 var TR = null, trWho = '', toRules = false;
 function ruleText(x){
-  var r = x.rule, a = [], by = {}; if (x.accept === 'ไม่') a.push('ไม่รับสอนแทน');
+  var r = x.rule, a = [], by = {}; if (x.accept === 'ไม่') a.push('ไม่รับสอนแทน'); if (r.head) a.push('หัวหน้างาน อาจติดประชุม');
   (r.off || []).forEach(function(k){ var z = k.split('|'); (by[z[0]] = by[z[0]] || []).push(Number(z[1])); });
   TR.days.forEach(function(d){ if (by[d]) a.push(by[d].length >= TR.slots ? 'งดวัน' + d + 'ทั้งวัน' : 'งดวัน' + d + ' คาบ ' + by[d].sort(function(m, n){ return m - n; }).join(', ')); });
   if (r.sub) a.push('แทนไม่เกิน ' + r.sub + ' คาบ/วัน'); if (r.week) a.push('แทนไม่เกิน ' + r.week + ' คาบ/สัปดาห์'); if (r.day) a.push('สอนรวมไม่เกิน ' + r.day + ' คาบ/วัน'); if (r.run) a.push('ติดกันไม่เกิน ' + r.run + ' คาบ');
@@ -908,6 +910,8 @@ function ruleForm(box){
   box.textContent = ''; var t = TR.teachers.filter(function(x){ return x.name === trWho; })[0]; if (!t) return;
   var r = t.rule, off = {}, f = el('form', 'g'), cells = []; f.id = 'trForm'; (r.off || []).forEach(function(k){ off[k] = 1; });
   if (t.accept === 'ไม่') f.appendChild(el('p', 'w', 'ครูคนนี้ตั้งไว้ว่าไม่รับสอนแทนอยู่แล้ว (แก้ที่ข้อมูลตารางสอน › แก้ไขข้อมูล)'));
+  var hl = el('label', 'chk', 'หัวหน้างาน (อาจติดประชุม)'), hc = el('input'); hc.type = 'checkbox'; hc.name = 'head'; hc.checked = !!r.head; hl.appendChild(hc); f.appendChild(hl);
+  f.appendChild(el('p', 's', 'ระบบจะจัดครูคนอื่นก่อน และใช้ครูคนนี้เมื่อไม่มีคนอื่นว่าง'));
   f.appendChild(el('b', '', 'คาบที่ไม่สะดวกสอนแทน')); f.appendChild(el('p', 's', 'แตะช่องเพื่องด แตะชื่อวันเพื่องดทั้งวัน'));
   function paint(){ cells.forEach(function(c){ var on = !!off[c.k]; c.b.setAttribute('aria-pressed', String(on)); c.b.className = on ? 'no' : c.t ? 'tch' : ''; c.b.textContent = on ? 'งด' : c.t || ''; }); }
   function flip(ks){ var all = ks.every(function(k){ return off[k]; }); ks.forEach(function(k){ if (all) delete off[k]; else off[k] = 1; }); paint(); }
@@ -928,7 +932,7 @@ function ruleForm(box){
   function send(v, m){ b.disabled = true; call('saveTeacherRule', [pin, t.name, v], function(o){ t.rule = o; rowsOf().forEach(function(p){ if (p.pick === t.name && p.pick !== p.saved) p.pick = ''; }); toast(m); drawRules(); }, function(){ b.disabled = false; }); }
   if (Object.keys(r).length) { var x = btn('ล้างเงื่อนไข', 'del'); twoTap(x, 'แตะอีกครั้งเพื่อล้าง', function(){ send({}, 'ล้างเงื่อนไขแล้ว'); }); a.appendChild(x); }
   f.appendChild(a);
-  f.onsubmit = function(e){ e.preventDefault(); var v = { off: Object.keys(off), lv: Object.keys(lv), dept: dc.checked, note: nt.value }; for (var k in nums) v[k] = nums[k].value; send(v, 'บันทึกเงื่อนไขของ ' + t.name + ' แล้ว'); };
+  f.onsubmit = function(e){ e.preventDefault(); var v = { off: Object.keys(off), lv: Object.keys(lv), dept: dc.checked, head: hc.checked, note: nt.value }; for (var k in nums) v[k] = nums[k].value; send(v, 'บันทึกเงื่อนไขของ ' + t.name + ' แล้ว'); };
   box.appendChild(f);
 }
 function loadData(){
